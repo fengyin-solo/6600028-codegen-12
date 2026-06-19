@@ -1,3 +1,5 @@
+export type FluidType = 0 | 1;
+
 export interface Particle {
   x: number;
   y: number;
@@ -7,6 +9,15 @@ export interface Particle {
   pressure: number;
   fx: number;
   fy: number;
+  fluidType: FluidType;
+}
+
+export interface FluidParams {
+  restDensity: number;
+  viscosity: number;
+  particleMass: number;
+  color: string;
+  label: string;
 }
 
 export interface SimParams {
@@ -19,6 +30,10 @@ export interface SimParams {
   dt: number;
   damping: number;
   boundaryStiffness: number;
+  twoFluidMode: boolean;
+  fluidA: FluidParams;
+  fluidB: FluidParams;
+  surfaceTension: number;
 }
 
 export interface Preset {
@@ -27,5 +42,5 @@ export interface Preset {
   description: string;
   params: Partial<SimParams>;
   particleCount: number;
-  initialConfig: 'dam' | 'drop' | 'fountain' | 'wave';
+  initialConfig: 'dam' | 'drop' | 'fountain' | 'wave' | 'stratified' | 'twolayer';
 }

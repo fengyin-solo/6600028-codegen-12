@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
-import { SPHEngine, DEFAULT_PARAMS, PRESETS } from '../utils/sph-engine'
-import type { SimParams, Preset, Particle } from '../types'
+import { SPHEngine, DEFAULT_PARAMS, PRESETS, DEFAULT_FLUID_A, DEFAULT_FLUID_B } from '../utils/sph-engine'
+import type { SimParams, Preset, Particle, FluidType, FluidParams } from '../types'
 
 export const useFluidStore = defineStore('fluid', {
   state: () => ({
@@ -27,12 +27,27 @@ export const useFluidStore = defineStore('fluid', {
       if (!state.engine || state.engine.particles.length === 0) return 0
       return Math.max(...state.engine.particles.map(p => Math.sqrt(p.vx * p.vx + p.vy * p.vy)))
     },
+    fluidACount: (state) => {
+      if (!state.engine) return 0
+      return state.engine.particles.filter(p => p.fluidType === 0).length
+    },
+    fluidBCount: (state) => {
+      if (!state.engine) return 0
+      return state.engine.particles.filter(p => p.fluidType === 1).length
+    },
+    isTwoFluidMode: (state) => state.params.twoFluidMode,
   },
   actions: {
     initSimulation(preset?: Preset) {
       if (preset) {
         this.currentPreset = preset
         this.params = { ...DEFAULT_PARAMS, ...preset.params }
+        if (preset.params.fluidA) {
+          this.params.fluidA = { ...DEFAULT_FLUID_A, ...preset.params.fluidA }
+        }
+        if (preset.params.fluidB) {
+          this.params.fluidB = { ...DEFAULT_FLUID_B, ...preset.params.fluidB }
+        }
         this.particleCount = preset.particleCount
       }
       const canvas = { width: 800, height: 500 }
@@ -58,7 +73,6 @@ export const useFluidStore = defineStore('fluid', {
           this._fpsAccum = 0
           this._fpsFrames = 0
         }
-        // Sub-steps for stability
         const subSteps = 3
         for (let s = 0; s < subSteps; s++) {
           this.engine.step()
@@ -87,13 +101,26 @@ export const useFluidStore = defineStore('fluid', {
       }
       this.frameCount++
     },
-    updateParam(key: keyof SimParams, value: number) {
-      this.params[key] = value
+    updateParam(key: keyof SimParams, value: number | boolean | FluidParams) {
+      (this.params as any)[key] = value
       if (this.engine) {
-        this.engine.params[key] = value
+        (this.engine.params as any)[key] = value
         if (key === 'smoothingRadius') {
-          this.engine['cellSize'] = value
+          this.engine['cellSize'] = value as number
         }
+      }
+    },
+    updateFluidParam(fluidType: FluidType, key: keyof FluidParams, value: number | string) {
+      const fluidKey = fluidType === 0 ? 'fluidA' : 'fluidB'
+      ;(this.params[fluidKey] as any)[key] = value
+      if (this.engine) {
+        (this.engine.params[fluidKey] as any)[key] = value
+      }
+    },
+    toggleTwoFluidMode() {
+      this.params.twoFluidMode = !this.params.twoFluidMode
+      if (this.engine) {
+        this.engine.params.twoFluidMode = this.params.twoFluidMode
       }
     },
   },
